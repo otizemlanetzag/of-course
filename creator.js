@@ -20,7 +20,7 @@ function validate(){
  if(c.lessons.some(l=>l.units.some(u=>!u.title.trim())))issues.push("יש לתת כותרת לכל יחידה.");
  if(c.category==="survival"&&c.lessons.some(l=>l.units.some(u=>u.js.trim()||/<script\b|\son[a-z]+\s*=|javascript\s*:/i.test(u.html))))issues.push("בקורס הישרדות אסור JavaScript. הסירו קוד JS ומטפלי אירועים.");
  c.lessons.forEach(l=>l.units.forEach(u=>u.embeds.forEach(url=>{try{const p=new URL(url);if(!["https:","http:"].includes(p.protocol))issues.push("הטמעה חייבת להשתמש בכתובת HTTP או HTTPS.");}catch{issues.push("נמצאה כתובת הטמעה לא תקינה.");}})));
- c.lessons.forEach(l=>{const bytes=l.units.reduce((n,u)=>n+enc.encode(u.html+"\\n"+u.css+"\\n"+u.js+"\\n"+u.embeds.join("\\n")).length,0);if(bytes>500*1024*1024)issues.push("השיעור \\""+l.title+"\\" חורג ממגבלת 500 MB.");});
+ c.lessons.forEach(l=>{const bytes=l.units.reduce((n,u)=>n+enc.encode(u.html+"\n"+u.css+"\n"+u.js+"\n"+u.embeds.join("\n")).length,0);if(bytes>500*1024*1024)issues.push("שיעור "+l.title+" חורג ממגבלת 500 MB.");});
  const box=$("validation");box.className=issues.length?"notice warning":"notice";box.textContent=issues.length?issues.join(" "):"בדיקות בסיסיות עברו. עדיין יש לבדוק ידנית בטיחות, זכויות יוצרים, הטמעות ותוכן.";
  return{course:c,issues};
 }
