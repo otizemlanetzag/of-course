@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f4">
+  <title>יצירת קורס — of-course</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="creator.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">o</span><span>of-course</span></a>
+    <nav aria-label="ניווט ראשי"><a class="nav-link" href="./">קורסים</a><a class="nav-link active" href="creator.html">יצירת קורס</a></nav>
+  </header>
+  <main class="editor-shell">
+    <a class="back-link" href="./">← חזרה לקורסים</a>
+    <div class="editor-heading"><p class="eyebrow">יוצר הקורסים</p><h1>יוצרים קורס, מייצאים, ומארחים בעצמכם.</h1><p>העורך עובד בדפדפן. הוא לא מעלה קבצים לשרת של of-course ולא מאחסן את הקורס.</p></div>
+
+    <section class="panel">
+      <h2>פרטי הקורס</h2>
+      <div class="field-grid">
+        <div class="field"><label for="course-title">שם הקורס</label><input id="course-title" maxlength="120" placeholder="לדוגמה: יסודות הגינון"></div>
+        <div class="field"><label for="course-category">קטגוריה</label><select id="course-category"><option value="hobby">תחביבים</option><option value="survival">הישרדות</option></select></div>
+        <div class="field full"><label for="course-description">תיאור הקורס</label><textarea id="course-description" maxlength="1000" placeholder="מה לומדים בקורס?"></textarea></div>
+        <div class="field"><label for="course-language">שפת הקורס</label><input id="course-language" value="עברית" maxlength="40"></div>
+        <div class="field"><label for="course-license">רישיון</label><select id="course-license"><option value="Unlicense">The Unlicense</option><option value="CC0-1.0">CC0 1.0</option><option value="CC-BY-4.0">CC BY 4.0</option><option value="Other">אחר / יוגדר בנפרד</option></select></div>
+      </div>
+      <p class="hint">בחירת רישיון היא הצהרת היוצר. אל תבחרו רישיון שאינכם רשאים להעניק.</p>
+    </section>
+
+    <section class="panel">
+      <div class="lesson-top"><h2>שיעורים ויחידות</h2><button class="button button-secondary" id="add-lesson" type="button">＋ הוספת שיעור</button></div>
+      <p class="hint">כל שיעור יכול לכלול יחידות (עמודים). התוכן נכתב ב־HTML/CSS/JS, ויוצג בהמשך ב־iframe מבודד. אין העלאת קובצי מדיה לעורך; ניתן להטמיע כתובות חיצוניות.</p>
+      <div id="lessons"></div>
+    </section>
+
+    <section class="panel">
+      <h2>בדיקות לפני ייצוא</h2>
+      <div id="validation" class="notice">הוסיפו פרטי קורס ושיעור אחד לפחות כדי להתחיל.</div>
+      <div class="check-list">
+        <label class="check-item"><input type="checkbox" id="confirm-rights"> אני מאשר/ת שיש לי זכויות או הרשאה לכל התוכן וההטמעות בקורס.</label>
+        <label class="check-item"><input type="checkbox" id="confirm-license"> אני מבין/ה שהרישיון שבחרתי יחול על התוכן המקורי בהתאם לתנאיו.</label>
+      </div>
+      <div class="actions-row">
+        <button class="button button-primary" id="export-zip" type="button">ייצוא קובץ ZIP</button>
+        <span id="export-status" class="status" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+    <div class="notice warning"><strong>חשוב:</strong> זהו אבטיפוס של עורך וייצוא. הוא אינו מעלה קורסים ל־Internet Archive, אינו מאמת זכויות יוצרים ואינו מפרסם קורס בקטלוג. לפני שימוש אמיתי, יש לחבר קטלוג ואימות קורסים בצד השרת.</div>
+  </main>
+  <footer class="site-footer"><span>of-course</span><span>הקורס נשאר אצל היוצר.</span></footer>
+</body>
+</html>
