@@ -18,7 +18,7 @@ function validate(){
  if(c.lessons.some(l=>!l.title.trim()))issues.push("יש לתת שם לכל שיעור.");
  if(c.lessons.some(l=>!l.units.length))issues.push("לכל שיעור צריכה להיות לפחות יחידה אחת.");
  if(c.lessons.some(l=>l.units.some(u=>!u.title.trim())))issues.push("יש לתת כותרת לכל יחידה.");
- if(c.category==="survival"&&c.lessons.some(l=>l.units.some(u=>u.js.trim()||/\son[a-z]+\s*=|javascript\s*:/i.test(u.html))))issues.push("בקורס הישרדות אסור JavaScript. הסירו קוד JS ומטפלי אירועים.");
+ if(c.category==="survival"&&c.lessons.some(l=>l.units.some(u=>u.js.trim()||/<script\b|\son[a-z]+\s*=|javascript\s*:/i.test(u.html))))issues.push("בקורס הישרדות אסור JavaScript. הסירו קוד JS ומטפלי אירועים.");
  c.lessons.forEach(l=>l.units.forEach(u=>u.embeds.forEach(url=>{try{const p=new URL(url);if(!["https:","http:"].includes(p.protocol))issues.push("הטמעה חייבת להשתמש בכתובת HTTP או HTTPS.");}catch{issues.push("נמצאה כתובת הטמעה לא תקינה.");}})));
  const box=$("validation");box.className=issues.length?"notice warning":"notice";box.textContent=issues.length?issues.join(" "):"בדיקות בסיסיות עברו. עדיין יש לבדוק ידנית בטיחות, זכויות יוצרים, הטמעות ותוכן.";
  return{course:c,issues};
@@ -49,7 +49,7 @@ root.addEventListener("click",e=>{
 });
 function embedMarkup(url){
  const p=new URL(url);if(!["http:","https:"].includes(p.protocol))throw Error("bad url");
- return '<section class="external-embed"><iframe src="'+esc(p.href)+'" title="תוכן חיצוני" loading="lazy" sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="no-referrer" allow="fullscreen; picture-in-picture" allowfullscreen></iframe><p><a href="'+esc(p.href)+'" rel="noopener noreferrer">פתיחת התוכן באתר המקורי</a></p></section>';
+ return '<section class="external-embed"><iframe src="'+esc(p.href)+'" title="תוכן חיצוני" loading="lazy" sandbox="allow-scripts allow-presentation" referrerpolicy="no-referrer" allow="fullscreen; picture-in-picture" allowfullscreen></iframe><p><a href="'+esc(p.href)+'" rel="noopener noreferrer">פתיחת התוכן באתר המקורי</a></p></section>';
 }
 function page(u,c){
  const embeds=u.embeds.map(embedMarkup).join("\n"),safeJs=u.js.replace(/<\/script/gi,"<\\/script");
