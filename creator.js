@@ -1,149 +1,91 @@
 (() => {
-  "use strict";
-  const $ = (id) => document.getElementById(id);
-  const lessonsRoot = $("lessons");
-  const state = { lessons: [] };
-  let nextLesson = 1, nextUnit = 1;
-
-  function esc(value) {
-    return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  }
-  function makeUnit() {
-    return { id: "unit-" + nextUnit++, title: "", html: "<h1>כותרת היחידה</h1>\n<p>כתבו כאן את תוכן היחידה.</p>", css: "", js: "", embeds: [] };
-  }
-  function makeLesson() {
-    return { id: "lesson-" + nextLesson++, title: "שיעור חדש", units: [makeUnit()] };
-  }
-  function render() {
-    lessonsRoot.innerHTML = "";
-    state.lessons.forEach((lesson, li) => {
-      const section = document.createElement("section");
-      section.className = "lesson-card";
-      section.innerHTML = `
-        <div class="lesson-top"><h3>שיעור ${li + 1}</h3><button type="button" class="small-button danger" data-remove-lesson="${lesson.id}">מחיקת שיעור</button></div>
-        <div class="field" style="margin-top:12px"><label>שם השיעור</label><input data-lesson-title="${lesson.id}" maxlength="120" value="${esc(lesson.title)}"></div>
-        <div data-units="${lesson.id}"></div>
-        <div class="actions-row"><button type="button" class="small-button" data-add-unit="${lesson.id}">＋ הוספת יחידה</button></div>`;
-      lessonsRoot.appendChild(section);
-      const units = section.querySelector("[data-units]");
-      lesson.units.forEach((unit, ui) => {
-        const card = document.createElement("div");
-        card.className = "unit-card";
-        card.innerHTML = `
-          <div class="unit-top"><h4>יחידה ${ui + 1}</h4><button type="button" class="small-button danger" data-remove-unit="${lesson.id}|${unit.id}">מחיקת יחידה</button></div>
-          <div class="field-grid" style="margin-top:12px">
-            <div class="field full"><label>כותרת היחידה</label><input data-unit-title="${lesson.id}|${unit.id}" maxlength="120" value="${esc(unit.title)}"></div>
-            <div class="field full"><label>HTML</label><textarea data-unit-html="${lesson.id}|${unit.id}" spellcheck="false">${esc(unit.html)}</textarea></div>
-            <div class="field full"><label>CSS</label><textarea data-unit-css="${lesson.id}|${unit.id}" spellcheck="false" placeholder="/* עיצוב היחידה */">${esc(unit.css)}</textarea></div>
-            <div class="field full"><label>JavaScript</label><textarea data-unit-js="${lesson.id}|${unit.id}" spellcheck="false" placeholder="קוד JavaScript (אסור בקורסי הישרדות)">${esc(unit.js)}</textarea></div>
-            <div class="field full"><label>כתובות להטמעה (אחת בכל שורה)</label><textarea data-unit-embeds="${lesson.id}|${unit.id}" spellcheck="false" placeholder="https://www.youtube.com/embed/VIDEO_ID">${esc(unit.embeds.join("\n"))}</textarea><p class="hint">העורך אינו מעלה קבצים. הוסיפו כתובות של תוכן המאוחסן אצל ספק חיצוני.</p></div>
-          </div>`;
-        units.appendChild(card);
-      });
-    });
-    updateValidation();
-  }
-  function findUnit(lessonId, unitId) {
-    const lesson = state.lessons.find(x => x.id === lessonId);
-    return lesson && lesson.units.find(x => x.id === unitId);
-  }
-  function readEditors() {
-    lessonsRoot.querySelectorAll("[data-lesson-title]").forEach(el => {
-      const lesson = state.lessons.find(x => x.id === el.dataset.lessonTitle); if (lesson) lesson.title = el.value;
-    });
-    for (const key of ["title","html","css","js","embeds"]) {
-      lessonsRoot.querySelectorAll("[data-unit-" + key + "]").forEach(el => {
-        const [lessonId, unitId] = el.getAttribute("data-unit-" + key).split("|");
-        const unit = findUnit(lessonId, unitId);
-        if (unit) unit[key] = key === "embeds" ? el.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : el.value;
-      });
-    }
-  }
-  function collect() {
-    readEditors();
-    return {
-      schemaVersion: 1,
-      title: $("course-title").value.trim(),
-      description: $("course-description").value.trim(),
-      category: $("course-category").value,
-      language: $("course-language").value.trim(),
-      license: $("course-license").value,
-      lessons: state.lessons
-    };
-  }
-  function updateValidation() {
-    const course = collect();
-    const issues = [];
-    if (!course.title) issues.push("יש להזין שם קורס.");
-    if (!course.lessons.length) issues.push("יש להוסיף לפחות שיעור אחד.");
-    if (course.lessons.some(l => !l.title.trim())) issues.push("יש לתת שם לכל שיעור.");
-    if (course.lessons.some(l => !l.units.length)) issues.push("לכל שיעור צריכה להיות לפחות יחידה אחת.");
-    if (course.lessons.some(l => l.units.some(u => !u.title.trim()))) issues.push("יש לתת כותרת לכל יחידה.");
-    if (course.category === "survival" && course.lessons.some(l => l.units.some(u => u.js.trim() || /\son[a-z]+\s*=|javascript\s*:/i.test(u.html)))) issues.push("בקורס הישרדות אסור JavaScript. הסירו קוד JS ומטפלי אירועים.");
-    const box = $("validation");
-    box.className = issues.length ? "notice warning" : "notice";
-    box.textContent = issues.length ? issues.join(" ") : "בדיקות בסיסיות עברו. עדיין יש לבדוק ידנית בטיחות, זכויות יוצרים, הטמעות ותוכן.";
-    return {course, issues};
-  }
-  lessonsRoot.addEventListener("input", updateValidation);
-  $("course-title").addEventListener("input", updateValidation);
-  $("course-description").addEventListener("input", updateValidation);
-  $("course-category").addEventListener("change", updateValidation);
-  $("course-license").addEventListener("change", updateValidation);
-  $("add-lesson").addEventListener("click", () => { readEditors(); state.lessons.push(makeLesson()); render(); });
-  lessonsRoot.addEventListener("click", e => {
-    const removeLesson = e.target.closest("[data-remove-lesson]");
-    const addUnit = e.target.closest("[data-add-unit]");
-    const removeUnit = e.target.closest("[data-remove-unit]");
-    if (removeLesson) { readEditors(); state.lessons = state.lessons.filter(l => l.id !== removeLesson.dataset.removeLesson); render(); }
-    if (addUnit) { readEditors(); const lesson = state.lessons.find(l => l.id === addUnit.dataset.addUnit); if (lesson) lesson.units.push(makeUnit()); render(); }
-    if (removeUnit) { readEditors(); const [lessonId, unitId] = removeUnit.dataset.removeUnit.split("|"); const lesson = state.lessons.find(l => l.id === lessonId); if (lesson) lesson.units = lesson.units.filter(u => u.id !== unitId); render(); }
+"use strict";
+const $=id=>document.getElementById(id), root=$("lessons"), state={lessons:[]};
+let nextLesson=1,nextUnit=1;
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function unit(){return{id:"unit-"+nextUnit++,title:"",html:"<h1>כותרת היחידה</h1>\n<p>כתבו כאן את תוכן היחידה.</p>",css:"",js:"",embeds:[]};}
+function lesson(){return{id:"lesson-"+nextLesson++,title:"שיעור חדש",units:[unit()]};}
+function findUnit(lid,uid){const l=state.lessons.find(x=>x.id===lid);return l&&l.units.find(x=>x.id===uid);}
+function read(){
+ root.querySelectorAll("[data-lesson-title]").forEach(e=>{const l=state.lessons.find(x=>x.id===e.dataset.lessonTitle);if(l)l.title=e.value;});
+ ["title","html","css","js","embeds"].forEach(k=>root.querySelectorAll("[data-unit-"+k+"]").forEach(e=>{const ids=e.getAttribute("data-unit-"+k).split("|"),u=findUnit(ids[0],ids[1]);if(u)u[k]=k==="embeds"?e.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean):e.value;}));
+}
+function collect(){read();return{schemaVersion:1,title:$("course-title").value.trim(),description:$("course-description").value.trim(),category:$("course-category").value,language:$("course-language").value.trim(),license:$("course-license").value,lessons:state.lessons};}
+function validate(){
+ const c=collect(),issues=[];
+ if(!c.title)issues.push("יש להזין שם קורס.");
+ if(!c.lessons.length)issues.push("יש להוסיף לפחות שיעור אחד.");
+ if(c.lessons.some(l=>!l.title.trim()))issues.push("יש לתת שם לכל שיעור.");
+ if(c.lessons.some(l=>!l.units.length))issues.push("לכל שיעור צריכה להיות לפחות יחידה אחת.");
+ if(c.lessons.some(l=>l.units.some(u=>!u.title.trim())))issues.push("יש לתת כותרת לכל יחידה.");
+ if(c.category==="survival"&&c.lessons.some(l=>l.units.some(u=>u.js.trim()||/\son[a-z]+\s*=|javascript\s*:/i.test(u.html))))issues.push("בקורס הישרדות אסור JavaScript. הסירו קוד JS ומטפלי אירועים.");
+ c.lessons.forEach(l=>l.units.forEach(u=>u.embeds.forEach(url=>{try{const p=new URL(url);if(!["https:","http:"].includes(p.protocol))issues.push("הטמעה חייבת להשתמש בכתובת HTTP או HTTPS.");}catch{issues.push("נמצאה כתובת הטמעה לא תקינה.");}})));
+ const box=$("validation");box.className=issues.length?"notice warning":"notice";box.textContent=issues.length?issues.join(" "):"בדיקות בסיסיות עברו. עדיין יש לבדוק ידנית בטיחות, זכויות יוצרים, הטמעות ותוכן.";
+ return{course:c,issues};
+}
+function render(){
+ root.innerHTML="";
+ state.lessons.forEach((l,li)=>{
+  const section=document.createElement("section");section.className="lesson-card";
+  section.innerHTML='<div class="lesson-top"><h3>שיעור '+(li+1)+'</h3><button type="button" class="small-button danger" data-remove-lesson="'+l.id+'">מחיקת שיעור</button></div><div class="field" style="margin-top:12px"><label>שם השיעור</label><input data-lesson-title="'+l.id+'" maxlength="120" value="'+esc(l.title)+'"></div><div data-units="'+l.id+'"></div><div class="actions-row"><button type="button" class="small-button" data-add-unit="'+l.id+'">＋ הוספת יחידה</button></div>';
+  root.appendChild(section);const units=section.querySelector("[data-units]");
+  l.units.forEach((u,ui)=>{
+   const card=document.createElement("div");card.className="unit-card";
+   card.innerHTML='<div class="unit-top"><h4>יחידה '+(ui+1)+'</h4><button type="button" class="small-button danger" data-remove-unit="'+l.id+'|'+u.id+'">מחיקת יחידה</button></div><div class="field-grid" style="margin-top:12px"><div class="field full"><label>כותרת היחידה</label><input data-unit-title="'+l.id+'|'+u.id+'" maxlength="120" value="'+esc(u.title)+'"></div><div class="field full"><label>HTML</label><textarea data-unit-html="'+l.id+'|'+u.id+'" spellcheck="false">'+esc(u.html)+'</textarea></div><div class="field full"><label>CSS</label><textarea data-unit-css="'+l.id+'|'+u.id+'" spellcheck="false" placeholder="/* עיצוב היחידה */">'+esc(u.css)+'</textarea></div><div class="field full"><label>JavaScript</label><textarea data-unit-js="'+l.id+'|'+u.id+'" spellcheck="false" placeholder="קוד JavaScript (אסור בקורסי הישרדות)">'+esc(u.js)+'</textarea></div><div class="field full"><label>כתובות להטמעה (אחת בכל שורה)</label><textarea data-unit-embeds="'+l.id+'|'+u.id+'" spellcheck="false" placeholder="https://www.youtube.com/embed/VIDEO_ID">'+esc(u.embeds.join("\n"))+'</textarea><p class="hint">העורך אינו מעלה קבצים. הוסיפו כתובות של תוכן המאוחסן אצל ספק חיצוני.</p></div></div>';
+   units.appendChild(card);
   });
-
-  function htmlPage(unit, course) {
-    const css = unit.css || "";
-    const body = unit.html || "";
-    const scripts = course.category === "survival" ? "" : (unit.js ? "<script>\n" + unit.js.replace(/<\/script/gi, "<\\/script") + "\n<\\/script>" : "");
-    const embedList = unit.embeds.length ? "<aside class=\"external-embeds\"><h2>תוכן חיצוני</h2>" + unit.embeds.map(url => "<p><a rel=\"noopener noreferrer\" href=\"" + esc(url) + "\">" + esc(url) + "</a></p>").join("") + "</aside>" : "";
-    return `<!doctype html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(unit.title || course.title)}</title><style>body{font-family:Arial,sans-serif;line-height:1.7;max-width:850px;margin:32px auto;padding:0 18px;color:#202a24}img,video,iframe{max-width:100%}a{overflow-wrap:anywhere}${css}</style></head><body><main><h1>${esc(unit.title)}</h1>${body}${embedList}</main>${scripts}</body></html>`;
-  }
-  function safeFilename(s) { return (s || "course").normalize("NFKD").replace(/[^\p{L}\p{N}-]+/gu,"-").replace(/^-+|-+$/g,"").slice(0,60) || "course"; }
-  async function exportZip() {
-    const {course, issues} = updateValidation();
-    if (issues.length) { $("export-status").className = "status error"; $("export-status").textContent = "לא ניתן לייצא: " + issues[0]; return; }
-    if (!$("confirm-rights").checked || !$("confirm-license").checked) { $("export-status").className = "status error"; $("export-status").textContent = "יש לאשר זכויות יוצרים ורישיון לפני הייצוא."; return; }
-    if (typeof window.JSZip !== "function") { $("export-status").className = "status error"; $("export-status").textContent = "ספריית ZIP לא נטענה. בדקו חיבור לאינטרנט ונסו שוב."; return; }
-    const zip = new window.JSZip();
-    zip.file("course.json", JSON.stringify({...course, lessons: course.lessons.map(l => ({...l, units:l.units.map(u => ({id:u.id,title:u.title,embeds:u.embeds}))}))}, null, 2));
-    zip.file("README.txt", "of-course course package\n\nUpload this folder to a static web host you control. Keep the directory structure intact.\nEach unit is a standalone HTML page. External media is referenced by URL and is not included.\n\nLicense: " + course.license + "\n");
-    const index = ["<!doctype html><html lang=\"he\" dir=\"rtl\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + esc(course.title) + "</title><h1>" + esc(course.title) + "</h1><p>" + esc(course.description) + "</p><ol>"];
-    course.lessons.forEach((lesson, li) => {
-      lesson.units.forEach((unit, ui) => {
-        const path = "lessons/" + lesson.id + "/" + unit.id + ".html";
-        zip.file(path, htmlPage(unit, course));
-        index.push("<li><a href=\"" + path + "\">" + esc(lesson.title) + " — " + esc(unit.title) + "</a></li>");
-      });
-    });
-    index.push("</ol></html>");
-    zip.file("index.html", index.join(""));
-    try {
-      const blob = await zip.generateAsync({type:"blob"});
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url; a.download = safeFilename(course.title) + ".zip"; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      $("export-status").className = "status success"; $("export-status").textContent = "קובץ ZIP נוצר במכשיר שלך.";
-    } catch (err) {
-      $("export-status").className = "status error"; $("export-status").textContent = "הייצוא נכשל. נסו שוב.";
-    }
-  }
-  $("export-zip").addEventListener("click", exportZip);
-  const zipScript = document.createElement("script");
-  zipScript.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
-  zipScript.integrity = "sha384-CWj5V4lQYwV6ZQ0mY4t7eQ0jVQ4Yq2gM5w6x7Y8z9a0b1c2d3e4f5g6h7i8j9k0l";
-  zipScript.crossOrigin = "anonymous";
-  zipScript.onerror = () => { $("export-status").className = "status error"; $("export-status").textContent = "לא ניתן לטעון רכיב ZIP חיצוני."; };
-  document.head.appendChild(zipScript);
-  state.lessons.push(makeLesson());
-  render();
+ });
+ validate();
+}
+root.addEventListener("input",validate);
+["course-title","course-description","course-language"].forEach(id=>$(id).addEventListener("input",validate));
+["course-category","course-license"].forEach(id=>$(id).addEventListener("change",validate));
+$("add-lesson").addEventListener("click",()=>{read();state.lessons.push(lesson());render();});
+root.addEventListener("click",e=>{
+ const rl=e.target.closest("[data-remove-lesson]"),au=e.target.closest("[data-add-unit]"),ru=e.target.closest("[data-remove-unit]");
+ if(rl){read();state.lessons=state.lessons.filter(l=>l.id!==rl.dataset.removeLesson);render();}
+ if(au){read();const l=state.lessons.find(x=>x.id===au.dataset.addUnit);if(l)l.units.push(unit());render();}
+ if(ru){read();const ids=ru.dataset.removeUnit.split("|"),l=state.lessons.find(x=>x.id===ids[0]);if(l)l.units=l.units.filter(u=>u.id!==ids[1]);render();}
+});
+function embedMarkup(url){
+ const p=new URL(url);if(!["http:","https:"].includes(p.protocol))throw Error("bad url");
+ return '<section class="external-embed"><iframe src="'+esc(p.href)+'" title="תוכן חיצוני" loading="lazy" sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="no-referrer" allow="fullscreen; picture-in-picture" allowfullscreen></iframe><p><a href="'+esc(p.href)+'" rel="noopener noreferrer">פתיחת התוכן באתר המקורי</a></p></section>';
+}
+function page(u,c){
+ const embeds=u.embeds.map(embedMarkup).join("\n"),safeJs=u.js.replace(/<\/script/gi,"<\\/script");
+ const scripts=c.category==="survival"?"":(u.js.trim()?"<script>\n"+safeJs+"\n</script>":"");
+ return '<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(u.title||c.title)+'</title><style>body{font-family:Arial,sans-serif;line-height:1.7;max-width:850px;margin:32px auto;padding:0 18px;color:#202a24}img,video{max-width:100%}.external-embed{margin:24px 0}.external-embed iframe{width:100%;min-height:360px;border:0;border-radius:10px}.external-embed a{overflow-wrap:anywhere}'+u.css+'</style></head><body><main><h1>'+esc(u.title)+'</h1>'+u.html+embeds+'</main>'+scripts+'</body></html>';
+}
+function filename(s){return(s||"course").normalize("NFKD").replace(/[^\p{L}\p{N}-]+/gu,"-").replace(/^-+|-+$/g,"").slice(0,60)||"course";}
+const enc=new TextEncoder(),table=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
+function crc32(b){let c=0xffffffff;for(const x of b)c=table[(c^x)&255]^(c>>>8);return(c^0xffffffff)>>>0;}
+function u16(v){return new Uint8Array([v&255,(v>>>8)&255]);}function u32(v){return new Uint8Array([v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]);}
+function join(a){const out=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let p=0;for(const x of a){out.set(x,p);p+=x.length;}return out;}
+function zip(files){
+ const local=[],central=[];let offset=0;
+ files.forEach(f=>{
+  const name=enc.encode(f.name),data=typeof f.data==="string"?enc.encode(f.data):f.data,crc=crc32(data);
+  const h=join([u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),name]);
+  local.push(h,data);
+  central.push(join([u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),name]));
+  offset+=h.length+data.length;
+ });
+ const lb=join(local),cb=join(central),end=join([u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cb.length),u32(lb.length),u16(0)]);
+ return new Blob([lb,cb,end],{type:"application/zip"});
+}
+async function exportZip(){
+ const result=validate(),c=result.course;
+ if(result.issues.length){$("export-status").className="status error";$("export-status").textContent="לא ניתן לייצא: "+result.issues[0];return;}
+ if(!$("confirm-rights").checked||!$("confirm-license").checked){$("export-status").className="status error";$("export-status").textContent="יש לאשר זכויות יוצרים ורישיון לפני הייצוא.";return;}
+ const files=[],meta={schemaVersion:1,title:c.title,description:c.description,category:c.category,language:c.language,license:c.license,lessons:c.lessons.map(l=>({id:l.id,title:l.title,units:l.units.map(u=>({id:u.id,title:u.title,embeds:u.embeds}))}))};
+ files.push({name:"course.json",data:JSON.stringify(meta,null,2)});
+ files.push({name:"README.txt",data:"of-course course package\n\nUpload the extracted folder to a static web host you control. Keep the directory structure intact.\nEach unit is a standalone HTML page. External media is embedded by URL and is not included in this ZIP.\n\nLicense selected by creator: "+c.license+"\n"});
+ const index=['<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(c.title)+'</title></head><body><h1>'+esc(c.title)+'</h1><p>'+esc(c.description)+'</p><ol>'];
+ c.lessons.forEach(l=>l.units.forEach(u=>{const path="lessons/"+l.id+"/"+u.id+".html";files.push({name:path,data:page(u,c)});index.push('<li><a href="'+path+'">'+esc(l.title)+" — "+esc(u.title)+'</a></li>');}));
+ index.push("</ol></body></html>");files.push({name:"index.html",data:index.join("")});
+ try{const blob=zip(files),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename(c.title)+".zip";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);$("export-status").className="status success";$("export-status").textContent="קובץ ZIP נוצר במכשיר שלך. שום תוכן לא הועלה לשרת.";}
+ catch(e){$("export-status").className="status error";$("export-status").textContent="הייצוא נכשל. נסו שוב.";}
+}
+$("export-zip").addEventListener("click",exportZip);
+state.lessons.push(lesson());render();
 })();
